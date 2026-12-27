@@ -1,7 +1,7 @@
-# OxiDrive app architecture (proposal v1)
+# OxiDrive app architecture (v1)
 
-Status: proposal for review. Every decision below was made by the project owner on 2026-12-27
-unless it is marked **(proposed)**. Proposed items are open until the review.
+Status: approved 2026-12-27. Every decision below was made or approved by the project owner
+on 2026-12-27.
 
 The app is the user-facing part of [OxiDrive](https://github.com/oxisoft/oxidrive): self-hosted,
 end-to-end encrypted file and photo sync. All cryptography, the sync engine and the server
@@ -69,11 +69,11 @@ accounts, on-demand placeholders, in-app purchases.
 - **Mobile** embeds the Rust core in the app process through `flutter_rust_bridge`.
 - **Desktop** is a window over the `oxidrived` daemon. Sync keeps running when the window is
   closed or locked. The `oxidrive` CLI talks to the same daemon.
-- **Bridge crate (proposed):** a new crate `oxisoft-drive-ffi` in the core repository exposes
+- **Bridge crate :** a new crate `oxisoft-drive-ffi` in the core repository exposes
   one high-level API (sign in, pair, unlock, list, pin offline, upload, download, backup
   status, devices, wipe) used by both the mobile bridge and the daemon's IPC. The app pins the
   core by release tag, never by branch.
-- **Desktop IPC (proposed):** a local socket (Unix domain socket, named pipe on Windows)
+- **Desktop IPC :** a local socket (Unix domain socket, named pipe on Windows)
   reachable only by the same OS user, plus a per-session token the daemon writes to a file
   readable only by that user.
 
@@ -114,15 +114,15 @@ other device is available.
   Live Photos, video) as a setting. The app says clearly, where backup is turned on, that
   compressed mode is not a full-quality backup. Photo metadata (date, location) is kept inside
   the encryption.
-- **Networks (proposed):** compressed copies over Wi-Fi and mobile data; originals over Wi-Fi
+- **Networks :** compressed copies over Wi-Fi and mobile data; originals over Wi-Fi
   only. Both are settings.
-- **Write-only background upload (proposed).** Backup has to run while the app is locked, but a
+- **Write-only background upload .** Backup has to run while the app is locked, but a
   locked phone must not hold keys that can read anything. The background job therefore only
   encrypts new photos to the account's post-quantum public key and uploads them into an
   inbox. It cannot read or download anything, not even its own earlier uploads. The next time
   any device of the account is unlocked, it moves inbox items into the photo library and
   wraps their keys under the library's folder key. This needs a small core format addition
-  (an inbox object type), which is a separate proposal.
+  (an inbox object type), core ticket DR-123.
 - **Thumbnails** are made on the uploading device, encrypted with the file's own key, and padded
   to a few fixed sizes so their size does not hint at the content. The server never sees an
   image.
@@ -139,7 +139,7 @@ encrypted metadata and downloaded on demand into a cache that is cleared under s
 
 **Wake-ups without Google services:** the app keeps the server's event connection open while it
 runs. On Android, UnifiedPush can wake it in the background. Firebase is not used anywhere, as
-the official F-Droid repository requires. **iOS push (proposed):** none in v1, because Apple
+the official F-Droid repository requires. **iOS push :** none in v1, because Apple
 push needs a relay holding our Apple key, which a self-hosted server cannot have. Revisit later.
 
 ## 7. Encryption model the app relies on
@@ -180,7 +180,7 @@ Provided by the core, listed here so the app's assumptions are explicit:
 - English in v1. All strings in ARB files from the first screen, so languages can be added
   without code changes.
 
-## 11. Screens in v1 (proposed)
+## 11. Screens in v1 
 
 1. First run: connect to a server, accept an invite or sign in, set the PIN, show the recovery
    phrase once.
@@ -192,7 +192,7 @@ Provided by the core, listed here so the app's assumptions are explicit:
 7. Settings: backup quality and networks, screenshot setting, wrong-PIN limit, log viewer.
 8. Desktop only: sync status of the daemon, paused or running, conflicts.
 
-## 12. Build order (proposed)
+## 12. Build order 
 
 Depends on the core finishing its format work first (threat model DR-117, hybrid signatures
 DR-120, per-folder keys DR-121) and the daemon (DR-113).
@@ -207,9 +207,9 @@ DR-120, per-folder keys DR-121) and the daemon (DR-113).
 6. **Desktop:** window over the daemon, daemon status, tray icon.
 7. **Release:** store listings, F-Droid metadata, signed desktop packages.
 
-## 13. Open items
+## 13. Core work this depends on
 
-- The inbox format for write-only uploads (core proposal).
-- Remote wipe and revoke protocol on the server (core proposal).
-- Whether the bridge crate lives in the core repository (proposed) or here.
+- The inbox format for write-only uploads (DR-123).
+- Remote wipe and revoke protocol on the server (DR-124).
+- Whether the bridge crate lives in the core repository  or here.
 - iOS push, after v1.
