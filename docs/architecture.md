@@ -45,6 +45,8 @@ default (a full local mirror). On-demand placeholder files are a later version.
 
 **App ID:** `io.oxisoft.oxidrive` on every platform and store (Android, iOS, macOS, Flathub, winget).
 
+**Storage warning (all clients):** the main screen shows a yellow banner, closable by X or swipe, when 80% or more of the storage is used, and a red banner that cannot be closed at 90% or more. The percentage is the higher of the account quota and the server disk, and the text says which. A closed yellow banner returns when usage grows by 5 more points or after 7 days. At 100% uploads pause and stay queued. Desktop also shows one OS notification per threshold; the CLI shows it in `oxidrive status`. Core ticket DR-134, app ticket DR-135.
+
 **Not in v1:** sharing of any kind, public links (they would need a web viewer), multiple
 accounts, on-demand placeholders, in-app purchases.
 
