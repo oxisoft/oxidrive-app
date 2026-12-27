@@ -43,6 +43,8 @@ default (a full local mirror). On-demand placeholder files are a later version.
 
 **Accounts:** one server and one account per app.
 
+**App ID:** `io.oxisoft.oxidrive` on every platform and store (Android, iOS, macOS, Flathub, winget).
+
 **Not in v1:** sharing of any kind, public links (they would need a web viewer), multiple
 accounts, on-demand placeholders, in-app purchases.
 
