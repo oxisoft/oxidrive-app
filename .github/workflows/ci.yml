@@ -24,6 +24,7 @@ jobs:
   check:
     name: analyze + tests (Linux)
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
       contents: read
     steps:
@@ -78,6 +79,8 @@ jobs:
             os: macos-latest
             command: flutter build ios --debug --no-codesign
     runs-on: ${{ matrix.os }}
+    # A hung Gradle/cargokit step once sat 65+ min; a normal build takes under 10.
+    timeout-minutes: 40
     permissions:
       contents: read
     steps:
