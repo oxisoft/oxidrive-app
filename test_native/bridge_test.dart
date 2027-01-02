@@ -16,7 +16,9 @@ void main() {
   setUpAll(() async {
     final path = Platform.environment['OXIDRIVE_BRIDGE_LIB'];
     if (path == null || path.isEmpty) {
-      fail('OXIDRIVE_BRIDGE_LIB is not set (path to the built oxidrive_bridge library)');
+      fail(
+        'OXIDRIVE_BRIDGE_LIB is not set (path to the built oxidrive_bridge library)',
+      );
     }
     await RustLib.init(externalLibrary: ExternalLibrary.open(path));
   });

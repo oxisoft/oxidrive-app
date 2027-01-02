@@ -5,9 +5,13 @@ import 'package:material_ui/material_ui.dart';
 import 'l10n/app_localizations.dart';
 import 'lock/lock_screen.dart';
 import 'lock/vault.dart';
+import 'src/rust/frb_generated.dart';
 import 'theme.dart';
 
-void main() {
+Future<void> main() async {
+  // Load the core (oxidrive_bridge, built by cargokit) before the first frame; a missing or
+  // broken native library fails here instead of behind an unlocked screen.
+  await RustLib.init();
   runApp(const OxiDriveApp(vault: UnavailableVault()));
 }
 
