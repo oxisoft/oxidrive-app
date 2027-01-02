@@ -1,0 +1,105 @@
+import 'package:flutter_localizations/flutter_localizations.dart'
+    show GlobalWidgetsLocalizations;
+import 'package:material_ui/material_ui.dart';
+
+import 'l10n/app_localizations.dart';
+import 'lock/lock_screen.dart';
+import 'lock/vault.dart';
+import 'theme.dart';
+
+void main() {
+  runApp(const OxiDriveApp(vault: UnavailableVault()));
+}
+
+class OxiDriveApp extends StatefulWidget {
+  const OxiDriveApp({super.key, required this.vault});
+
+  final Vault vault;
+
+  @override
+  State<OxiDriveApp> createState() => _OxiDriveAppState();
+}
+
+class _OxiDriveAppState extends State<OxiDriveApp> with WidgetsBindingObserver {
+  // Every start is locked; the lock cannot be turned off.
+  bool _unlocked = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Leaving the foreground locks again.
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden) {
+      _lock();
+    }
+  }
+
+  Future<void> _lock() async {
+    await widget.vault.lock();
+    if (mounted && _unlocked) setState(() => _unlocked = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      onGenerateTitle: (c) => AppLocalizations.of(c).appTitle,
+      debugShowCheckedModeBanner: false,
+      theme: oxiTheme(),
+      localizationsDelegates: const [
+        AppLocalizations.delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+      ],
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: _unlocked
+          ? _UnlockedHome(onLock: _lock)
+          : LockScreen(
+              vault: widget.vault,
+              onUnlocked: () => setState(() => _unlocked = true),
+            ),
+    );
+  }
+}
+
+/// Placeholder until the Files and Photos screens (App 3, App 4).
+class _UnlockedHome extends StatelessWidget {
+  const _UnlockedHome({required this.onLock});
+
+  final VoidCallback onLock;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return Scaffold(
+      body: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              l.homeUnlocked,
+              key: const Key('home.unlocked'),
+              style: const TextStyle(color: OxiColors.green),
+            ),
+            const SizedBox(height: 16),
+            OutlinedButton(
+              key: const Key('home.lock'),
+              onPressed: onLock,
+              child: Text(l.homeLock),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
