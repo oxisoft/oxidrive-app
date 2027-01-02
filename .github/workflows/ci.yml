@@ -99,6 +99,9 @@ jobs:
         with:
           workspaces: rust
           key: ${{ matrix.target }}
+      # Cargokit runs `rustup run stable` (it accepts only stable/beta/nightly, not the
+      # rust-toolchain.toml pin), and the core needs rustc >= 1.101: refresh stable first.
+      - run: rustup update --no-self-update stable
       - run: flutter pub get --enforce-lockfile
       # Cargokit (rust_builder) compiles the bridge crate inside the platform build.
       - run: ${{ matrix.command }}
