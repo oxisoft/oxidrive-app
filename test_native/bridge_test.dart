@@ -9,6 +9,8 @@ import 'dart:io';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:oxidrive/lock/core_vault.dart';
+import 'package:oxidrive/lock/vault.dart';
 import 'package:oxidrive/src/rust/api/drive.dart';
 import 'package:oxidrive/src/rust/frb_generated.dart';
 
@@ -35,4 +37,16 @@ void main() {
     expect(isPairingCode(text: 'not a code'), isFalse);
     expect(isPairingCode(text: 'abc'), isFalse);
   });
+
+  test(
+    'the lock screen vault reads the real core: fresh device is not set up',
+    () async {
+      final vault = CoreVault.device(
+        DriveDevice.inMemory(deviceName: 'vault test'),
+      );
+      expect(await vault.unlock('123456'), UnlockOutcome.notSetUp);
+      await vault.lock();
+      expect(await vault.protection(), KeyProtection.none);
+    },
+  );
 }

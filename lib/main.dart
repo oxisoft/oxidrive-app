@@ -3,8 +3,10 @@ import 'package:flutter_localizations/flutter_localizations.dart'
 import 'package:material_ui/material_ui.dart';
 
 import 'l10n/app_localizations.dart';
+import 'lock/core_vault.dart';
 import 'lock/lock_screen.dart';
 import 'lock/vault.dart';
+import 'src/rust/api/drive.dart';
 import 'src/rust/frb_generated.dart';
 import 'theme.dart';
 
@@ -12,7 +14,10 @@ Future<void> main() async {
   // Load the core (oxidrive_bridge, built by cargokit) before the first frame; a missing or
   // broken native library fails here instead of behind an unlocked screen.
   await RustLib.init();
-  runApp(const OxiDriveApp(vault: UnavailableVault()));
+  // The lock screen asks the core where this device stands. Secrets stay in memory until the
+  // platform key stores land, so every restart is a fresh, signed-out device.
+  final device = DriveDevice.inMemory(deviceName: 'OxiDrive');
+  runApp(OxiDriveApp(vault: CoreVault.device(device)));
 }
 
 class OxiDriveApp extends StatefulWidget {
