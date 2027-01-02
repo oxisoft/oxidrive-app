@@ -1,0 +1,110 @@
+name: CI
+
+# DR-126: every platform builds on every push and PR. Merge gate (decision 2026-12-27):
+# the Linux check + Android + Linux + Windows builds. macOS and iOS run too, but a job stuck on
+# GitHub's macOS runner capacity never blocks a merge; they are verified after merge and a
+# failure gets a High fix ticket. Signing and store upload come with the release workflow (DR-133).
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  FLUTTER_VERSION: 3.50.4
+
+jobs:
+  check:
+    name: analyze + tests (Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: rust
+      # pubspec.lock is reviewed and pinned (architecture section 8): it must not move.
+      - run: flutter pub get --enforce-lockfile
+      - run: dart format --output=none --set-exit-if-changed lib test test_native
+      - run: flutter analyze
+      - run: flutter test
+      # rust-toolchain.toml in rust/ selects the pinned toolchain.
+      - name: cargo fmt, clippy, test
+        working-directory: rust
+        run: |
+          cargo fmt --check
+          cargo clippy --locked --all-targets -- -D warnings
+          cargo test --locked
+      # Dart -> flutter_rust_bridge -> oxisoft-drive-ffi against the real native library.
+      - name: end-to-end bridge test
+        run: |
+          (cd rust && cargo build --locked)
+          OXIDRIVE_BRIDGE_LIB="$PWD/rust/target/debug/liboxidrive_bridge.so" flutter test test_native
+
+  build:
+    name: build ${{ matrix.target }}
+    needs: check
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: android
+            os: ubuntu-latest
+            command: flutter build apk --debug
+          - target: linux
+            os: ubuntu-latest
+            command: flutter build linux --debug
+          - target: windows
+            os: windows-latest
+            command: flutter build windows --debug
+          - target: macos
+            os: macos-latest
+            command: flutter build macos --debug
+          - target: ios
+            os: macos-latest
+            command: flutter build ios --debug --no-codesign
+    runs-on: ${{ matrix.os }}
+    # A hung Gradle/cargokit step once sat 65+ min; a normal build takes under 10.
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - if: matrix.target == 'android'
+        uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+        with:
+          distribution: temurin
+          java-version: '17'
+      - if: matrix.target == 'linux'
+        run: sudo apt-get update && sudo apt-get install -y ninja-build libgtk-3-dev
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: rust
+          key: ${{ matrix.target }}
+      # Cargokit runs `rustup run stable` (it accepts only stable/beta/nightly, not the
+      # rust-toolchain.toml pin), and the core needs rustc >= 1.101: refresh stable first.
+      - run: rustup update --no-self-update stable
+      - run: flutter pub get --enforce-lockfile
+      # Cargokit (rust_builder) compiles the bridge crate inside the platform build.
+      - run: ${{ matrix.command }}
