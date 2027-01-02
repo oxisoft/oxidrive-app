@@ -7,11 +7,23 @@ import '../src/rust/api/drive.dart';
 import 'vault.dart';
 
 class CoreVault implements Vault {
-  CoreVault({required this.accountState, required this.lockCore});
+  CoreVault({
+    required this.accountState,
+    required this.lockCore,
+    this.probeProtection = _noProtection,
+  });
 
   /// A vault over a real core device.
-  factory CoreVault.device(DriveDevice device) =>
-      CoreVault(accountState: device.accountState, lockCore: device.lock);
+  factory CoreVault.device(
+    DriveDevice device, {
+    Future<KeyProtection> Function() probeProtection = _noProtection,
+  }) => CoreVault(
+    accountState: device.accountState,
+    lockCore: device.lock,
+    probeProtection: probeProtection,
+  );
+
+  static Future<KeyProtection> _noProtection() async => KeyProtection.none;
 
   /// Reads the core's account state; throws if the secret store fails.
   final AccountState Function() accountState;
@@ -19,8 +31,11 @@ class CoreVault implements Vault {
   /// Drops every unwrapped key inside the core.
   final void Function() lockCore;
 
+  /// Asks the platform which hardware key store exists (capability only).
+  final Future<KeyProtection> Function() probeProtection;
+
   @override
-  Future<KeyProtection> protection() async => KeyProtection.none;
+  Future<KeyProtection> protection() => probeProtection();
 
   @override
   Future<UnlockOutcome> unlock(String pin) async {

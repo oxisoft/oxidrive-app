@@ -60,4 +60,22 @@ void main() {
     expect(find.byKey(const Key('lock.message')), findsOneWidget);
     expect(find.text('LOCKED'), findsOneWidget);
   });
+
+  test(
+    'protection comes from the platform probe; default claims none',
+    () async {
+      expect(
+        await vaultIn(AccountState.locked).protection(),
+        KeyProtection.none,
+      );
+      final probed = CoreVault(
+        accountState: () => AccountState.locked,
+        lockCore: () {},
+        probeProtection: () async => KeyProtection.strongBox,
+      );
+      expect(await probed.protection(), KeyProtection.strongBox);
+      // Hardware present is not an unlock: no backend can unwrap keys yet.
+      expect(await probed.unlock('123456'), UnlockOutcome.hardwareUnavailable);
+    },
+  );
 }

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'l10n/app_localizations.dart';
 import 'lock/core_vault.dart';
+import 'lock/key_protection_probe.dart';
 import 'lock/lock_screen.dart';
 import 'lock/vault.dart';
 import 'src/rust/api/drive.dart';
@@ -17,7 +18,11 @@ Future<void> main() async {
   // The lock screen asks the core where this device stands. Secrets stay in memory until the
   // platform key stores land, so every restart is a fresh, signed-out device.
   final device = DriveDevice.inMemory(deviceName: 'OxiDrive');
-  runApp(OxiDriveApp(vault: CoreVault.device(device)));
+  runApp(
+    OxiDriveApp(
+      vault: CoreVault.device(device, probeProtection: probeKeyProtection),
+    ),
+  );
 }
 
 class OxiDriveApp extends StatefulWidget {
