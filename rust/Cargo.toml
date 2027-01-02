@@ -1,0 +1,21 @@
+[package]
+name = "oxidrive_bridge"
+description = "OxiDrive app bridge: flutter_rust_bridge bindings over oxisoft-drive-ffi (docs/architecture.md section 3)."
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.101.0"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "staticlib"]
+
+[dependencies]
+flutter_rust_bridge = "=2.13.0"
+# The core, pinned by commit until the first oxidrive release tag that contains the ffi crate
+# (DR-125 landed after v0.2.3). Architecture section 3: pin by tag, never by branch.
+oxisoft-drive-ffi = { git = "https://github.com/oxisoft/oxidrive", rev = "461fa3717bcff243642e49565cb50d7cd96b6720" }
+getrandom = { version = "0.4.3", features = ["sys_rng"] }
+rand_core = "0.10.1"
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(frb_expand)'] }
