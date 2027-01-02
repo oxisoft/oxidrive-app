@@ -101,7 +101,10 @@ mod tests {
     #[test]
     fn fresh_device_is_signed_out() {
         let device = DriveDevice::in_memory("test".into());
-        assert!(matches!(device.account_state(), Ok(AccountState::SignedOut)));
+        assert!(matches!(
+            device.account_state(),
+            Ok(AccountState::SignedOut)
+        ));
     }
 
     #[test]
